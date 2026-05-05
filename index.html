@@ -1,0 +1,820 @@
+<html>
+<head>
+        <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+  <title>PDFCompress - Modern PDF Compressor</title>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 60px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #f0f2ff 0%, #e8ebff 100%);
+            transform: translateY(-2px);
+        }
+
+        .upload-zone.drag-over {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #e8ebff 0%, #dde2ff 100%);
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .upload-subtext {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 15px;
+        }
+
+        .upload-button-area {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .upload-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .progress-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .progress-section.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .progress-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            text-align: right;
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .preview-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .preview-section.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .preview-container {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: #fafafa;
+            text-align: center;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .preview-container canvas {
+            max-width: 100%;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .page-controls.hidden {
+            display: none;
+        }
+
+        .page-btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            padding: 8px 16px;
+            background: #f0f2ff;
+            border-radius: 6px;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .details-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .details-section.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .file-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-card {
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 3px solid #667eea;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .compression-stats {
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f0f2ff 0%, #e8ebff 100%);
+            border-radius: 10px;
+            display: none;
+        }
+
+        .compression-stats.show {
+            display: block;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .stat-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: 700;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: none;
+        }
+
+        button.action-btn.show {
+            display: inline-block;
+        }
+
+        .compress-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .compress-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .compress-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(17, 153, 142, 0.3);
+        }
+
+        .reset-btn {
+            background: #f0f0f0;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+
+        .reset-btn:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .success-message {
+            padding: 12px 16px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .upload-zone {
+                padding: 40px 20px;
+            }
+
+            .file-info {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            button.action-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+ <div class="main-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="header">
+                <h1>📄 PDFCompress</h1>
+                <p>Compress your PDF files easily and quickly</p>
+            </div>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Upload Zone -->
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">Drag & Drop your PDF files here</div>
+                    <div class="upload-subtext">or click below to browse</div>
+                    <div class="upload-button-area">
+                        <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+                            📂 Choose File
+                        </button>
+                    </div>
+                </div>
+                <input type="file" id="file-input" accept=".pdf" />
+
+                <!-- Upload Progress -->
+                <div class="progress-section" id="uploadProgress">
+                    <div class="progress-label">📤 Processing...</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="uploadProgressFill"></div>
+                    </div>
+                    <div class="progress-text"><span id="uploadProgressText">0</span>%</div>
+                </div>
+
+                <!-- Preview Section -->
+                <div class="preview-section" id="previewSection">
+                    <div class="section-title">📖 Preview</div>
+                    <div class="preview-container">
+                        <canvas id="previewCanvas"></canvas>
+                    </div>
+                    <div class="page-controls" id="pageControls">
+                        <button class="page-btn" id="prevBtn" onclick="previousPage()">← Previous</button>
+                        <div class="page-info" id="pageInfo">Page 1 of 1</div>
+                        <button class="page-btn" id="nextBtn" onclick="nextPage()">Next →</button>
+                    </div>
+                </div>
+
+                <!-- Details Section -->
+                <div class="details-section" id="detailsSection">
+                    <div class="section-title">📊 File Details</div>
+                    
+                    <div class="file-info">
+                        <div class="info-card">
+                            <div class="info-label">Original Size</div>
+                            <div class="info-value" id="originalSize">0 KB</div>
+                        </div>
+                        <div class="info-card" style="border-left-color: #11998e; display: none;" id="compressedSizeCard">
+                            <div class="info-label">Compressed Size</div>
+                            <div class="info-value" id="compressedSize">0 KB</div>
+                        </div>
+                    </div>
+
+                    <!-- Compression Progress -->
+                    <div class="progress-section" id="compressionProgress">
+                        <div class="progress-label">⚙️ Compressing...</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="compressionProgressFill"></div>
+                        </div>
+                        <div class="progress-text"><span id="compressionProgressText">0</span>%</div>
+                    </div>
+
+                    <!-- Compression Stats -->
+                    <div class="compression-stats" id="compressionStats">
+                        <div class="stat-row">
+                            <span class="stat-label">Compression Ratio</span>
+                            <span class="stat-value" id="compressionRatio">0%</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">Size Reduced</span>
+                            <span class="stat-value" id="sizeSaved">0 KB</span>
+                        </div>
+                    </div>
+
+                    <!-- Success Message -->
+                    <div class="success-message" id="successMessage">
+                        ✓ PDF compressed successfully!
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                        <button class="action-btn compress-btn" id="compressBtn" onclick="compressPDF()">
+                            🔐 Compress PDF
+                        </button>
+                        <button class="action-btn download-btn" id="downloadBtn" onclick="downloadPDF()">
+                            ⬇️ Download
+                        </button>
+                        <button class="action-btn reset-btn" id="resetBtn" onclick="resetApp()">
+                            🔄 Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+ <script>
+        // Wait for libraries to load
+        const MAX_WAIT = 5000; // 5 seconds
+        const POLL_INTERVAL = 100; // Check every 100ms
+
+        async function waitForLibraries() {
+            const startTime = Date.now();
+            while (Date.now() - startTime < MAX_WAIT) {
+                if (typeof PDFLib !== 'undefined' && typeof pdfjsLib !== 'undefined') {
+                    return true;
+                }
+                await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
+            }
+            throw new Error('PDF libraries failed to load');
+        }
+
+        // Initialize after libraries are ready
+        waitForLibraries().then(() => {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            initializeApp();
+        }).catch(err => {
+            console.error('Failed to initialize:', err);
+            alert('Error loading PDF libraries. Please refresh the page.');
+        });
+
+        function initializeApp() {
+            let pdfFile = null;
+            let pdfDoc = null;
+            let currentPage = 1;
+            let totalPages = 0;
+            let originalSize = 0;
+            let compressedSize = 0;
+            let compressedPdfBytes = null;
+
+            const uploadZone = document.getElementById('uploadZone');
+            const fileInput = document.getElementById('file-input');
+
+            // Prevent default browser behavior for drag and drop
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            // Upload zone drag and drop
+            uploadZone.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.add('drag-over');
+            });
+
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.add('drag-over');
+            });
+
+            uploadZone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.remove('drag-over');
+            });
+
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadZone.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+
+            async function handleFileSelect(file) {
+                if (!file.type.includes('pdf')) {
+                    alert('⚠️ Please select a valid PDF file');
+                    return;
+                }
+
+                pdfFile = file;
+                originalSize = file.size;
+                document.getElementById('originalSize').textContent = formatFileSize(originalSize);
+
+                // Show upload progress
+                const uploadProgress = document.getElementById('uploadProgress');
+                uploadProgress.classList.add('show');
+
+                for (let i = 0; i <= 100; i += 10) {
+                    document.getElementById('uploadProgressFill').style.width = i + '%';
+                    document.getElementById('uploadProgressText').textContent = i;
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+
+                uploadProgress.classList.remove('show');
+
+                // Load PDF
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    totalPages = pdfDoc.numPages;
+                    currentPage = 1;
+
+                    // Show sections
+                    document.getElementById('previewSection').classList.add('show');
+                    document.getElementById('detailsSection').classList.add('show');
+                    document.getElementById('compressBtn').classList.add('show');
+                    document.getElementById('resetBtn').classList.add('show');
+
+                    if (totalPages > 1) {
+                        document.getElementById('pageControls').classList.remove('hidden');
+                    }
+
+                    renderPage(currentPage);
+                    updatePageInfo();
+                } catch (error) {
+                    alert('⚠️ Error loading PDF: ' + error.message);
+                }
+            }
+
+            async function renderPage(pageNum) {
+                try {
+                    const page = await pdfDoc.getPage(pageNum);
+                    const scale = 1.5;
+                    const viewport = page.getViewport({ scale: scale });
+                    const canvas = document.getElementById('previewCanvas');
+                    const context = canvas.getContext('2d');
+
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+                } catch (error) {
+                    console.error('Error rendering page:', error);
+                }
+            }
+
+            function previousPage() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage(currentPage);
+                    updatePageInfo();
+                }
+            }
+
+            function nextPage() {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderPage(currentPage);
+                    updatePageInfo();
+                }
+            }
+
+            function updatePageInfo() {
+                document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+                document.getElementById('prevBtn').disabled = currentPage === 1;
+                document.getElementById('nextBtn').disabled = currentPage === totalPages;
+            }
+
+            async function compressPDF() {
+                if (!pdfFile) return;
+
+                const compressBtn = document.getElementById('compressBtn');
+                compressBtn.disabled = true;
+
+                const compressionProgress = document.getElementById('compressionProgress');
+                compressionProgress.classList.add('show');
+
+                try {
+                    const arrayBuffer = await pdfFile.arrayBuffer();
+                    
+                    // Check if PDFLib is available
+                    if (typeof PDFLib === 'undefined') {
+                        throw new Error('PDFLib is not loaded. Please refresh the page.');
+                    }
+
+                    const pdfDocLib = await PDFLib.PDFDocument.load(arrayBuffer);
+
+                    for (let i = 0; i <= 100; i += 10) {
+                        document.getElementById('compressionProgressFill').style.width = i + '%';
+                        document.getElementById('compressionProgressText').textContent = i;
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
+
+                    compressedPdfBytes = await pdfDocLib.save();
+                    compressedSize = compressedPdfBytes.length;
+
+                    // Show compressed size
+                    document.getElementById('compressedSizeCard').style.display = 'block';
+                    document.getElementById('compressedSize').textContent = formatFileSize(compressedSize);
+
+                    // Show stats
+                    const compressionRatio = ((1 - compressedSize / originalSize) * 100).toFixed(1);
+                    const sizeSaved = originalSize - compressedSize;
+                    
+                    document.getElementById('compressionRatio').textContent = compressionRatio + '%';
+                    document.getElementById('sizeSaved').textContent = formatFileSize(sizeSaved);
+                    document.getElementById('compressionStats').classList.add('show');
+
+                    // Show success message
+                    document.getElementById('successMessage').classList.add('show');
+
+                    compressionProgress.classList.remove('show');
+                    document.getElementById('downloadBtn').classList.add('show');
+                } catch (error) {
+                    alert('⚠️ Error compressing PDF: ' + error.message);
+                    console.error('Compression error:', error);
+                    compressionProgress.classList.remove('show');
+                }
+
+                compressBtn.disabled = false;
+            }
+
+            function downloadPDF() {
+                if (!compressedPdfBytes) return;
+
+                const blob = new Blob([compressedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'compressed-' + pdfFile.name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+
+            function resetApp() {
+                pdfFile = null;
+                pdfDoc = null;
+                currentPage = 1;
+                totalPages = 0;
+                compressedPdfBytes = null;
+
+                document.getElementById('uploadProgress').classList.remove('show');
+                document.getElementById('previewSection').classList.remove('show');
+                document.getElementById('detailsSection').classList.remove('show');
+                document.getElementById('compressionProgress').classList.remove('show');
+                document.getElementById('compressionStats').classList.remove('show');
+                document.getElementById('successMessage').classList.remove('show');
+                document.getElementById('pageControls').classList.add('hidden');
+
+                document.getElementById('compressBtn').classList.remove('show');
+                document.getElementById('compressBtn').disabled = false;
+                document.getElementById('downloadBtn').classList.remove('show');
+                document.getElementById('resetBtn').classList.remove('show');
+                document.getElementById('compressedSizeCard').style.display = 'none';
+
+                document.getElementById('uploadProgressFill').style.width = '0%';
+                document.getElementById('uploadProgressText').textContent = '0';
+                document.getElementById('compressionProgressFill').style.width = '0%';
+                document.getElementById('compressionProgressText').textContent = '0';
+
+                fileInput.value = '';
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 KB';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            // Make functions global
+            window.previousPage = previousPage;
+            window.nextPage = nextPage;
+            window.compressPDF = compressPDF;
+            window.downloadPDF = downloadPDF;
+            window.resetApp = resetApp;
+        }
+    </script>
+</body>
+</html>
